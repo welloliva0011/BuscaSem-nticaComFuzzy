@@ -1,0 +1,179 @@
+﻿<Window x:Class="EnderecoMatcher.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Comparador de Endereços (Fuzzy) — Logradouro"
+        Height="700" Width="1120"
+        WindowStartupLocation="CenterScreen">
+
+    <!-- ====== Recursos: estilos de linha/célula ====== -->
+    <Window.Resources>
+        <!-- Linha: verde quando IsMatch; azul quando selecionada -->
+        <Style x:Key="MatchSelectableRowStyle" TargetType="DataGridRow">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="Black"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsMatch}" Value="True">
+                    <Setter Property="Background" Value="#AA90EE90"/>
+                    <!-- LightGreen semi-transparente -->
+                    <Setter Property="Foreground" Value="Black"/>
+                </DataTrigger>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="DodgerBlue"/>
+                    <Setter Property="Foreground" Value="White"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Células: texto branco quando linha selecionada -->
+        <Style x:Key="SelectableCellStyle" TargetType="DataGridCell">
+            <Setter Property="Foreground" Value="Black"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Style.Triggers>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Foreground" Value="White"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
+
+    <!-- ===================== Layout principal ===================== -->
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <!-- Entrada -->
+            <RowDefinition Height="12"/>
+            <!-- Espaço -->
+            <RowDefinition Height="Auto"/>
+            <!-- Ações -->
+            <RowDefinition Height="12"/>
+            <!-- Espaço -->
+            <RowDefinition Height="*"/>
+            <!-- Grid de resultados -->
+        </Grid.RowDefinitions>
+
+        <!-- ===================== ENTRADA ===================== -->
+        <GroupBox Grid.Row="0" Header="Entrada" Padding="8">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <!-- Label Base -->
+                    <ColumnDefinition Width="460"/>
+                    <!-- TextBox Base -->
+                    <ColumnDefinition Width="24"/>
+                    <!-- Espaço -->
+                    <ColumnDefinition Width="Auto"/>
+                    <!-- Label Recebido -->
+                    <ColumnDefinition Width="460"/>
+                    <!-- TextBox Recebido -->
+                    <ColumnDefinition Width="24"/>
+                    <!-- Espaço -->
+                    <ColumnDefinition Width="Auto"/>
+                    <!-- Botão Avaliar -->
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <TextBlock Grid.Column="0" Text="Endereço Base:" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                <TextBox  Grid.Column="1" Height="28"
+                          Text="{Binding BaseAddress, UpdateSourceTrigger=PropertyChanged}"
+                          ToolTip="Digite o texto do endereço base (apenas o logradouro será considerado na comparação)"/>
+
+                <TextBlock Grid.Column="3" Text="Endereço Recebido:" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                <TextBox  Grid.Column="4" Height="28"
+                          Text="{Binding ReceivedAddress, UpdateSourceTrigger=PropertyChanged}"
+                          ToolTip="Digite o texto do endereço recebido (apenas o logradouro será considerado na comparação)"/>
+
+                <Button   Grid.Column="6" Content="Avaliar endereço" Height="28" MinWidth="160"
+                          Command="{Binding EvaluateAddressCommand}"
+                          ToolTip="Atualiza a linha selecionada (se houver), percorre todas e recalcula as métricas com base apenas no logradouro"/>
+            </Grid>
+        </GroupBox>
+
+        <!-- ===================== AÇÕES ===================== -->
+        <GroupBox Grid.Row="2" Header="Ações" Padding="8">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <!-- Label threshold -->
+                    <ColumnDefinition Width="100"/>
+                    <!-- TextBox threshold -->
+                    <ColumnDefinition Width="24"/>
+                    <!-- Espaço -->
+                    <ColumnDefinition Width="Auto"/>
+                    <!-- Botão comparar -->
+                    <ColumnDefinition Width="24"/>
+                    <!-- Espaço -->
+                    <ColumnDefinition Width="*"/>
+                    <!-- Resumo -->
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <TextBlock Grid.Column="0" Text="Threshold (%):" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                <!-- Se preferir recalcular apenas ao sair do campo, troque PropertyChanged por LostFocus -->
+                <TextBox  Grid.Column="1" Height="28"
+                          Text="{Binding Threshold, UpdateSourceTrigger=PropertyChanged}"
+                          ToolTip="Altere o threshold para recalcular automaticamente todas as linhas"/>
+
+                <Button   Grid.Column="3" Content="Comparar (recalcular todos)" Height="28" MinWidth="240"
+                          Command="{Binding RecalculateAllCommand}"
+                          ToolTip="Recalcula todas as linhas com o threshold atual (apenas logradouro)"/>
+
+                <!-- Resumo: total de matches -->
+                <Border   Grid.Column="5" Margin="0,0,0,0" Padding="8" Background="#1000FF00" CornerRadius="4"
+                          VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Matches: " FontWeight="Bold" Foreground="DarkGreen"/>
+                        <TextBlock Text="{Binding TotalMatches}" FontWeight="Bold" Foreground="DarkGreen"/>
+                        <TextBlock Text=" de " Margin="6,0,6,0"/>
+                        <TextBlock Text="{Binding TotalRecords}" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </GroupBox>
+
+        <!-- ===================== GRID DE RESULTADOS ===================== -->
+        <DataGrid Grid.Row="4"
+                  ItemsSource="{Binding Records}"
+                  SelectedItem="{Binding SelectedRecord, Mode=TwoWay}"
+                  AutoGenerateColumns="False"
+                  CanUserAddRows="False"
+                  CanUserDeleteRows="False"
+                  IsReadOnly="True"
+                  SelectionMode="Single"
+                  SelectionUnit="FullRow"
+                  RowStyle="{StaticResource MatchSelectableRowStyle}"
+                  CellStyle="{StaticResource SelectableCellStyle}"
+                  HeadersVisibility="Column"
+                  GridLinesVisibility="Horizontal"
+                  HorizontalScrollBarVisibility="Auto"
+                  VerticalScrollBarVisibility="Auto"
+                  SelectionChanged="DataGrid_SelectionChanged"
+                  MouseDoubleClick="DataGrid_MouseDoubleClick">
+
+            <!-- Colunas: apenas logradouro (sem cidade/UF e sem número) -->
+            <DataGrid.Columns>
+                <!-- Entradas brutas -->
+                <DataGridTextColumn Header="Base"              Binding="{Binding BaseAddress}"                  Width="300"/>
+                <DataGridTextColumn Header="Recebido"          Binding="{Binding ReceivedAddress}"              Width="300"/>
+
+                <!-- Normalizado APENAS logradouro -->
+                <DataGridTextColumn Header="Base (norm. logradouro)"     Binding="{Binding NormalizedBaseLogradouro}"     Width="240"/>
+                <DataGridTextColumn Header="Recebido (norm. logradouro)" Binding="{Binding NormalizedReceivedLogradouro}" Width="240"/>
+
+                <!-- Métricas -->
+                <DataGridTextColumn Header="Ratio"             Binding="{Binding Ratio}"                 Width="80"/>
+                <DataGridTextColumn Header="TokenSort"         Binding="{Binding TokenSortRatio}"        Width="100"/>
+                <DataGridTextColumn Header="TokenSet"          Binding="{Binding TokenSetRatio}"         Width="100"/>
+                <DataGridTextColumn Header="Partial"           Binding="{Binding PartialRatio}"          Width="90"/>
+                <DataGridTextColumn Header="Weighted"          Binding="{Binding WeightedRatio}"         Width="100"/>
+                <DataGridTextColumn Header="Score Final"       Binding="{Binding FinalScore}"            Width="110"/>
+                <DataGridTextColumn Header="Status"            Binding="{Binding Status}"                Width="200"/>
+            </DataGrid.Columns>
+        </DataGrid>
+    </Grid>
+</Window>
+

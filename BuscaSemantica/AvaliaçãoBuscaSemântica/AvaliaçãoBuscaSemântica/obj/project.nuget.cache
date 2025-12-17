@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "dgSpecHash": "6y21t/DoLD0=",
+  "success": true,
+  "projectFilePath": "C:\\fontes\\BuscaSemantica\\AvaliaçãoBuscaSemântica\\AvaliaçãoBuscaSemântica\\AvaliaçãoBuscaSemântica.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\p016883\\.nuget\\packages\\fuzzysharp\\2.0.2\\fuzzysharp.2.0.2.nupkg.sha512"
+  ],
+  "logs": []
+}
